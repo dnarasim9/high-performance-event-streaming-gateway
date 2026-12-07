@@ -1,6 +1,6 @@
 # Event Streaming Gateway
 
-A high-performance, production-ready event streaming gateway built in Go. Process millions of events per second with sub-millisecond latency, featuring gRPC APIs, Kafka integration, and cloud-native deployment patterns.
+A Go event streaming gateway with gRPC APIs, Kafka integration, and Docker and Kubernetes deployment examples. The recorded local Go benchmark reports about 796K single-event ingestion operations per second (1.26 µs/op).
 
 ## Table of Contents
 
@@ -19,10 +19,9 @@ A high-performance, production-ready event streaming gateway built in Go. Proces
 ## Features
 
 ### High Performance
-- **Throughput**: ~796K events/second per instance (full pipeline)
-- **Latency**: Sub-millisecond per-event processing
+- **Local ingestion benchmark**: ~796K operations/sec (1.26 µs/op), one event per operation
 - **Bandwidth**: 3-10x more efficient than JSON (Protocol Buffers)
-- **Scalability**: Linear horizontal scaling via Kubernetes or Docker Compose
+- **Deployment**: Supports multiple instances via Kubernetes or Docker Compose
 
 ### Reliable Event Processing
 - **Durability**: Kafka-backed persistence with configurable replication
@@ -142,8 +141,8 @@ A high-performance, production-ready event streaming gateway built in Go. Proces
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/event-streaming-gateway.git
-cd event-streaming-gateway
+git clone https://github.com/dnarasim9/high-performance-event-streaming-gateway.git
+cd high-performance-event-streaming-gateway
 
 # Start the full stack
 make docker-compose-up
@@ -441,15 +440,15 @@ make k8s-delete NAMESPACE=production
 
 ### Benchmarks
 
-Performance tested on commodity hardware (4-core, 8GB RAM) with Go 1.24:
+Recorded local Go 1.24 benchmarks on a 4-core machine with 8 GB RAM. These figures are not end-to-end gRPC or Kafka throughput measurements.
 
 #### Event Processing Operations
 
 | Operation | Throughput | Latency | Memory | Notes |
 |-----------|-----------|---------|--------|-------|
 | Event Creation | ~6.3M ops/sec | 157.6 ns/op | 336 B/op | Individual event object creation |
-| Event Ingestion | ~796K ops/sec | 1,256 ns/op | 1,940 B/op | Full pipeline processing per event |
-| Event Ingestion (Batch) | ~1.9M ops/sec | 5,237 ns/op | 7,219 B/op | 10 events per batch |
+| Event Ingestion | ~796K ops/sec | 1,256 ns/op | 1,940 B/op | One event per operation |
+| Event Ingestion (Batch) | ~191K batches/sec (~1.9M events/sec) | 5,237 ns/batch | 7,219 B/batch | 10 events per batch |
 | JQ Transformation | ~44.9K ops/sec | 12,816 ns/op | 10,835 B/op | JQ-based event transformation |
 | CEL Transformation | ~56.9K ops/sec | 10,443 ns/op | 6,465 B/op | CEL-based event transformation |
 | Template Transformation | ~91.9K ops/sec | 6,589 ns/op | 4,067 B/op | Template-based transformation |
@@ -473,27 +472,19 @@ Performance tested on commodity hardware (4-core, 8GB RAM) with Go 1.24:
 
 **Key Highlights:**
 - **Event creation**: ~6.3M events/sec with minimal allocation overhead
-- **Event ingestion (full pipeline)**: ~796K events/sec
-- **Batch ingestion**: ~1.9M events/sec (10 events/batch) - recommended for high throughput
+- **Single-event ingestion benchmark**: ~796K operations/sec (1.26 µs/op)
+- **Batch ingestion benchmark**: ~191K batches/sec, equivalent to ~1.9M events/sec at 10 events per batch
 - **Rate limiter**: ~14.3M ops/sec with zero allocations (extremely efficient)
 - **Circuit breaker**: ~214M ops/sec with zero allocations (negligible overhead)
 - **Event store**: ~22.3M writes/sec and ~186M reads/sec for in-memory operations
 
-**Throughput Scaling with Kafka:**
-- **10 partitions**: 796K events/sec × 3 instances = 2.4M/sec cluster throughput
-- **30 partitions**: 796K events/sec × 10 instances = 7.96M/sec cluster throughput
-- **100+ partitions**: Scales to tens of millions of events/sec
-
 ### Throughput Scaling
 
-With Kafka partitioning and multiple instances:
-- **10 partitions**: 796K events/sec × 3 instances = 2.4M/sec cluster throughput
-- **30 partitions**: 796K events/sec × 10 instances = 7.96M/sec cluster throughput
-- **100+ partitions**: Scales to tens of millions of events/sec
+The local benchmark does not establish cluster throughput. Benchmark with representative Kafka partitions, payloads, and replica counts before sizing a deployment.
 
 ### Optimization Tips
 
-1. **Batching**: Use `IngestEventStream` for batch ingestion (achieve ~1.9M ops/sec with 10 events per batch)
+1. **Batching**: Use `IngestEventStream` for batch ingestion and measure throughput under your workload.
 2. **Connection Pooling**: Reuse gRPC connections on client side
 3. **Partition Key**: Use `partition_key` field for consistent routing of related events
 4. **Concurrent Requests**: Leverage gRPC's HTTP/2 multiplexing for concurrent ingestion
